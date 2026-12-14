@@ -108,7 +108,7 @@ export type ControllerInfo = {
       active: ControllerRule,
     },
 
-    dms: {
+    dmms: {
       interest: {
         /**
          * EXTERNAL: Interest rate adjustments are not made and are assumed to be
