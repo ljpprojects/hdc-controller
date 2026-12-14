@@ -1,5 +1,7 @@
 /***** Instance messages (for INTERNAL rules) *****/
 
+import { ControllerInfo } from "./info";
+
 export type InstanceDMSRateAdjMsg = {
   kind: "dmsrateadj",
 
@@ -157,12 +159,14 @@ export type ControllerEnterModeMsg<M> = {
 
 export type ControllerMessageResMsg<M> = {
   kind: "messageres",
-  res: M
+  res: M,
+  info: ControllerInfo,
 };
 
 export type ControllerBackendResMsg<B> = {
   kind: "backendres",
-  res: B
+  res: B,
+  info: ControllerInfo,
 };
 
 export type ControllerMessage<Gen, Settings, Mode, BackendRes, MessageRes>

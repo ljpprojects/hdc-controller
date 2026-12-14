@@ -1,0 +1,17 @@
+{
+  "compilerOptions": {
+    "target": "es2017",
+    "module": "es6",
+    "moduleResolution": "node",
+    "types": [],
+    "outDir": "dist",
+    "strict": true,
+    "declaration": true,
+  },
+  "include": [
+    "./**/*.ts"
+  ],
+  "exclude": [
+    "./dist"
+  ]
+}

@@ -1,3 +1,6 @@
 # macOS
 ._*
 .DS_Store
+
+# Build
+dist
