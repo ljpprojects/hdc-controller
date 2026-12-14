@@ -66,8 +66,18 @@ export type ControllerInfo = {
 
   /**
    * The state of the controller as of sending the response/request.
+   *
+   * LIVE: The instance is actively being controlled and is in (or should think
+   *       it's in) a visible state.
+   *
+   * DOWN: The instance is being controlled but not is not in (or shouldn't
+   *       think it's in) a visible state.
+   *
+   * CONNECT: The instance is only just now being controlled
+   *
+   * DISCONNECT: The instance is about to become uncontrolled
    */
-  state: "LIVE" | "DISCONNECT" | "CONNECT",
+  state: "LIVE" | "DOWN" | "DISCONNECT" | "CONNECT",
 
   /**
    * Rules specifying how the controller manages aspects of the game.
