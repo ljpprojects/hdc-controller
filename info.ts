@@ -70,8 +70,8 @@ export type ControllerInfo = {
    * LIVE: The instance is actively being controlled and is in (or should think
    *       it's in) a visible state.
    *
-   * DOWN: The instance is being controlled but not is not in (or shouldn't
-   *       think it's in) a visible state.
+   * DOWN: The instance is being controlled but is not in (or shouldn't think
+   *       it is in) a visible state.
    *
    * CONNECT: The instance is only just now being controlled
    *
