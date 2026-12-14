@@ -83,6 +83,8 @@ export type ControllerInfo = {
    * Rules specifying how the controller manages aspects of the game.
    */
   rules: {
+    autoSaveEnabled: boolean,
+
     income: {
       /**
        * EXTERNAL: No passive income is generated and it is assumed the
