@@ -31,8 +31,9 @@ export type InstanceBackendReqMsg<B> = {
   req: B,
 };
 
-export type InstanceMessageResMsg<M> = {
+export type InstanceMessageResMsg<M, ReqKind> = {
   kind: "messageres",
+  to: ReqKind,
   res: M,
 };
 
@@ -75,10 +76,10 @@ export type InstanceSettingsMsg<S> = {
   oldSettings: S,
 };
 
-export type InstanceMessage<Gen, Settings, BackendReq, MessageRes>
+export type InstanceMessage<Gen, Settings, BackendReq, MessageRes, ReqKind>
   = InstanceDMSRateAdjMsg
   | InstanceBackendReqMsg<BackendReq>
-  | InstanceMessageResMsg<MessageRes>
+  | InstanceMessageResMsg<MessageRes, ReqKind>
   | InstancePlaytimeMsg
   | InstanceRngMsg
   | InstanceGenIncreaseMsg<Gen>
@@ -157,19 +158,21 @@ export type ControllerEnterModeMsg<M> = {
   mode: M | null,
 };
 
-export type ControllerMessageResMsg<M> = {
+export type ControllerMessageResMsg<M, ReqKind> = {
   kind: "messageres",
+  to: ReqKind,
   res: M,
   info: ControllerInfo,
 };
 
-export type ControllerBackendResMsg<B> = {
+export type ControllerBackendResMsg<B, ReqKind> = {
   kind: "backendres",
+  to: ReqKind,
   res: B,
   info: ControllerInfo,
 };
 
-export type ControllerMessage<Gen, Settings, Mode, BackendRes, MessageRes>
+export type ControllerMessage<Gen, Settings, Mode, BackendRes, MessageRes, MsgReqKind, BackendReqKind>
   = ControllerPassiveIncMsg
   | ControllerActiveIncMsg
   | ControllerDMSRateAdjMsg
@@ -182,6 +185,6 @@ export type ControllerMessage<Gen, Settings, Mode, BackendRes, MessageRes>
   | ControllerNotifSendMsg
   | ControllerSettingsMsg<Settings>
   | ControllerEnterModeMsg<Mode>
-  | ControllerMessageResMsg<MessageRes>
-  | ControllerBackendResMsg<BackendRes>
+  | ControllerMessageResMsg<MessageRes, MsgReqKind>
+  | ControllerBackendResMsg<BackendRes, BackendReqKind>
   ;
