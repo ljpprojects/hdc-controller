@@ -1,6 +1,7 @@
 /***** Instance messages (for INTERNAL rules) *****/
 
 import { ControllerInfo } from "./info";
+import { InstanceInfo } from "./info";
 
 export enum InstanceMessageKind {
   BackendReq = "backendreq",
@@ -36,6 +37,7 @@ export type InstanceBackendReqMsg<B> = {
   kind: InstanceMessageKind.BackendReq,
   id: number,
   req: B,
+  info?: InstanceInfo,
 };
 
 export type InstanceMessageResMsg<M, ReqKind> = {
@@ -46,17 +48,21 @@ export type InstanceMessageResMsg<M, ReqKind> = {
     id: number,
   },
   res: M,
+  info?: InstanceInfo,
+
 };
 
 export type InstancePlaytimeMsg = {
   kind: InstanceMessageKind.Playtime,
   id: number,
+  info?: InstanceInfo,
 };
 
 export type InstanceRngMsg = {
   kind: InstanceMessageKind.Rng,
   id: number,
   bytes: number,
+  info?: InstanceInfo,
 };
 
 export type InstanceGenIncreaseMsg<G> = {
@@ -64,7 +70,8 @@ export type InstanceGenIncreaseMsg<G> = {
   id: number,
   generator: G,
   oldPrice: number,
-  newCount: number
+  newCount: number,
+  info?: InstanceInfo,
 };
 
 export type InstanceGenBuyabilityMsg<G> = {
@@ -74,6 +81,7 @@ export type InstanceGenBuyabilityMsg<G> = {
   hds: number,
   price: number,
   count: number,
+  info?: InstanceInfo,
 };
 
 export type InstanceNotifRouteMsg = {
@@ -85,17 +93,21 @@ export type InstanceNotifRouteMsg = {
   dismissalMode: "AUTO" | "MANUAL";
   dismissalTimeMs?: number,
   pauseGame?: boolean,
+  info?: InstanceInfo,
 };
 
 export type InstanceSettingsMsg<S> = {
   kind: InstanceMessageKind.Settings,
   id: number,
   oldSettings: S,
+  info?: InstanceInfo,
 };
 
 export type InstancePingMsg = {
   kind: InstanceMessageKind.Ping,
   id: number,
+  lastCtlInfo: ControllerInfo | null, // You can use pings to update controller info
+  info?: InstanceInfo,
 };
 
 export type InstanceMsgIgnored<Reason, ReqKind> = {
@@ -106,6 +118,7 @@ export type InstanceMsgIgnored<Reason, ReqKind> = {
     id: number,
   },
   reason: Reason,
+  info?: InstanceInfo,
 };
 
 export type InstanceMsgAck<ReqKind> = {
@@ -115,6 +128,7 @@ export type InstanceMsgAck<ReqKind> = {
     kind: ReqKind,
     id: number
   },
+  info?: InstanceInfo,
 };
 
 /**
@@ -149,18 +163,21 @@ export type ControllerPassiveIncMsg = {
   kind: ControllerMessageKind.PassiveInc,
   id: number,
   newRate: number | null, // null to read value
+  info?: ControllerInfo,
 };
 
 export type ControllerActiveIncMsg = {
   kind: ControllerMessageKind.ActiveInc,
   id: number,
   newHds: number | null,
+  info?: ControllerInfo,
 };
 
 export type ControllerPriceIncMsg = {
   kind: ControllerMessageKind.PriceInc,
   id: number,
   newRate: number | null,
+  info?: ControllerInfo,
 };
 
 export type ControllerGenPriceMsg<G> = {
@@ -168,6 +185,7 @@ export type ControllerGenPriceMsg<G> = {
   id: number,
   generator: G,
   newPrice: number | null,
+  info?: ControllerInfo,
 };
 
 export type ControllerGenBuyabilityMsg<G> = {
@@ -176,12 +194,14 @@ export type ControllerGenBuyabilityMsg<G> = {
   generator: G,
   buyability: boolean,
   period: number | null, // null for indefinite
+  info?: ControllerInfo,
 };
 
 export type ControllerGenBuyabilityRstMsg<G> = {
   kind: ControllerMessageKind.GenBuyabilityRst,
   id: number,
   generator: G,
+  info?: ControllerInfo,
 };
 
 export type ControllerNotifSendMsg = {
@@ -193,18 +213,21 @@ export type ControllerNotifSendMsg = {
   dismissalMode: "AUTO" | "MANUAL";
   dismissalTimeMs?: number,
   pauseGame?: boolean,
+  info?: ControllerInfo,
 };
 
 export type ControllerSettingsMsg<S> = {
   kind: ControllerMessageKind.Settings,
   id: number,
   newSettings: S | null,
+  info?: ControllerInfo,
 };
 
 export type ControllerEnterModeMsg<M> = {
   kind: ControllerMessageKind.EnterMode,
   id: number,
   mode: M | null,
+  info?: ControllerInfo,
 };
 
 export type ControllerMessageResMsg<M, ReqKind> = {
@@ -215,7 +238,7 @@ export type ControllerMessageResMsg<M, ReqKind> = {
     id: number,
   },
   res: M,
-  info: ControllerInfo,
+  info?: ControllerInfo,
 };
 
 export type ControllerBackendResMsg<B, ReqKind> = {
@@ -237,6 +260,7 @@ export type ControllerMsgIgnored<Reason, ReqKind> = {
     id: number,
   },
   reason: Reason,
+  info?: ControllerInfo,
 };
 
 export type ControllerMsgAck<ReqKind> = {
@@ -246,6 +270,7 @@ export type ControllerMsgAck<ReqKind> = {
     kind: ReqKind,
     id: number
   },
+  info?: ControllerInfo,
 };
 
 /**
