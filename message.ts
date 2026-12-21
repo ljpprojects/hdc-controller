@@ -40,11 +40,11 @@ export type InstanceBackendReqMsg<B> = {
   info?: InstanceInfo,
 };
 
-export type InstanceMessageResMsg<M, ReqKind> = {
+export type InstanceMessageResMsg<M> = {
   kind: InstanceMessageKind.MessageRes,
   id: number,
   to: {
-    kind: ReqKind,
+    kind: ControllerMessageKind,
     id: number,
   },
   res: M,
@@ -110,22 +110,22 @@ export type InstancePingMsg = {
   info?: InstanceInfo,
 };
 
-export type InstanceMsgIgnored<Reason, ReqKind> = {
+export type InstanceMsgIgnored<Reason> = {
   kind: InstanceMessageKind.MsgIgnored,
   id: number,
   ignored: {
-    kind: ReqKind,
+    kind: ControllerMessageKind,
     id: number,
   },
   reason: Reason,
   info?: InstanceInfo,
 };
 
-export type InstanceMsgAck<ReqKind> = {
+export type InstanceMsgAck = {
   kind: InstanceMessageKind.Ack,
   id: number,
   acknowledged: {
-    kind: ReqKind,
+    kind: ControllerMessageKind,
     id: number
   },
   info?: InstanceInfo,
@@ -146,7 +146,7 @@ export type InstanceMessage<
   IgnoredReason extends string | number,
 > =
   | InstanceBackendReqMsg<BackendReq>
-  | InstanceMessageResMsg<MessageRes, ControllerMessageKind>
+  | InstanceMessageResMsg<MessageRes>
   | InstancePlaytimeMsg
   | InstanceRngMsg
   | InstanceGenIncreaseMsg<Gen>
@@ -154,8 +154,8 @@ export type InstanceMessage<
   | InstanceNotifRouteMsg
   | InstanceSettingsMsg<Settings>
   | InstancePingMsg
-  | InstanceMsgAck<ControllerMessageKind>
-  | InstanceMsgIgnored<IgnoredReason, ControllerMessageKind>;
+  | InstanceMsgAck
+  | InstanceMsgIgnored<IgnoredReason>;
 
 /***** Controller messages (for OVERRIDE rules or responses to INTERNAL rules) *****/
 
@@ -230,11 +230,11 @@ export type ControllerEnterModeMsg<M> = {
   info?: ControllerInfo,
 };
 
-export type ControllerMessageResMsg<M, ReqKind> = {
+export type ControllerMessageResMsg<M> = {
   kind: ControllerMessageKind.MessageRes,
   id: number,
   to: {
-    kind: ReqKind,
+    kind: InstanceMessageKind,
     id: number,
   },
   res: M,
@@ -245,29 +245,29 @@ export type ControllerBackendResMsg<B, ReqKind> = {
   kind: ControllerMessageKind.BackendRes,
   id: number,
   to: {
-    kind: ReqKind,
+    kind: ReqKind, // We say which backend request we are responding to
     id: number,
   },
   res: B,
   info: ControllerInfo,
 };
 
-export type ControllerMsgIgnored<Reason, ReqKind> = {
+export type ControllerMsgIgnored<Reason> = {
   kind: ControllerMessageKind.MsgIgnored,
   id: number,
   ignored: {
-    kind: ReqKind,
+    kind: InstanceMessageKind,
     id: number,
   },
   reason: Reason,
   info?: ControllerInfo,
 };
 
-export type ControllerMsgAck<ReqKind> = {
+export type ControllerMsgAck = {
   kind: ControllerMessageKind.Ack,
   id: number,
   acknowledged: {
-    kind: ReqKind,
+    kind: InstanceMessageKind,
     id: number
   },
   info?: ControllerInfo,
@@ -301,7 +301,7 @@ export type ControllerMessage<
   | ControllerNotifSendMsg
   | ControllerSettingsMsg<Settings>
   | ControllerEnterModeMsg<Mode>
-  | ControllerMessageResMsg<MessageRes, InstanceMessageKind>
+  | ControllerMessageResMsg<MessageRes>
   | ControllerBackendResMsg<BackendRes, BackendReqKind>
-  | ControllerMsgAck<InstanceMessageKind>
-  | ControllerMsgIgnored<IgnoredReason, InstanceMessageKind>;
+  | ControllerMsgAck
+  | ControllerMsgIgnored<IgnoredReason>;
