@@ -43,10 +43,13 @@ export class CtlRxMessenger<
 
   protected readonly proxy: MessagingProxy<CtlMsg>;
 
+  public ctlOrigin: string;
+
   constructor(ctlOrigin: string, proxy: MessagingProxy<CtlMsg>) {
     this.proxy = proxy;
+    this.ctlOrigin = ctlOrigin;
     this.proxy.attachRecvListener((e) => {
-      if (e.origin !== ctlOrigin) return;
+      if (e.origin !== this.ctlOrigin) return;
       this.processMessage(e.data);
     });
   }
@@ -189,7 +192,7 @@ export class CtlTxMessenger<
     string | number // IgnoredReason
   >,
 > {
-  public readonly ctlOrigin: string;
+  public ctlOrigin: string;
   protected readonly proxy: MessagingProxy<InstMsg>;
 
   constructor(ctlOrigin: string, proxy: MessagingProxy<InstMsg>) {
@@ -302,5 +305,14 @@ export class CtlDuplexMessenger<
     id: number
   ): boolean {
     return this.rx.detachMsgListener(kind, id);
+  }
+
+  get ctlOrigin() {
+    return this.rx.ctlOrigin;
+  }
+
+  set ctlOrigin(o: string) {
+    this.rx.ctlOrigin = o;
+    this.tx.ctlOrigin = o;
   }
 }

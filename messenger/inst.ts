@@ -23,10 +23,13 @@ export class InstRxMessenger<
 
   protected readonly proxy: MessagingProxy<InstMsg>;
 
-  constructor(ctlOrigin: string, proxy: MessagingProxy<InstMsg>) {
+  public instOrigin: string;
+
+  constructor(instOrigin: string, proxy: MessagingProxy<InstMsg>) {
     this.proxy = proxy;
+    this.instOrigin = instOrigin;
     this.proxy.attachRecvListener((e) => {
-      if (e.origin !== ctlOrigin) return;
+      if (e.origin !== this.instOrigin) return;
       this.processMessage(e.data);
     });
   }
@@ -171,16 +174,16 @@ export class InstTxMessenger<
     string | number // IgnoredReason
   >,
 > {
-  public readonly ctlOrigin: string;
+  public instOrigin: string;
   protected readonly proxy: MessagingProxy<CtlMsg>;
 
-  constructor(ctlOrigin: string, proxy: MessagingProxy<CtlMsg>) {
-    this.ctlOrigin = ctlOrigin;
+  constructor(instOrigin: string, proxy: MessagingProxy<CtlMsg>) {
+    this.instOrigin = instOrigin;
     this.proxy = proxy;
   }
 
   public sendToInstance(msg: CtlMsg) {
-    this.proxy.sendMsg(msg, this.ctlOrigin);
+    this.proxy.sendMsg(msg, this.instOrigin);
   }
 }
 
@@ -210,9 +213,18 @@ export class CtlDuplexMessenger<
   protected readonly rx: InstRxMessenger<InstMsg>;
   protected readonly tx: InstTxMessenger<CtlMsg>;
 
-  constructor(ctlOrigin: string, rx: MessagingProxy<InstMsg>, tx: MessagingProxy<CtlMsg>) {
-    this.rx = new InstRxMessenger<InstMsg>(ctlOrigin, rx);
-    this.tx = new InstTxMessenger<CtlMsg>(ctlOrigin, tx);
+  constructor(instOrigin: string, rx: MessagingProxy<InstMsg>, tx: MessagingProxy<CtlMsg>) {
+    this.rx = new InstRxMessenger<InstMsg>(instOrigin, rx);
+    this.tx = new InstTxMessenger<CtlMsg>(instOrigin, tx);
+  }
+
+  get instOrigin() {
+    return this.rx.instOrigin;
+  }
+
+  set instOrigin(o: string) {
+    this.rx.instOrigin = o;
+    this.tx.instOrigin = o;
   }
 
   public sendToInstance(msg: CtlMsg) {
