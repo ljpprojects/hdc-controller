@@ -2,39 +2,44 @@
 
 import { ControllerInfo } from "./info";
 
-export type InstanceDMSRateAdjMsg = {
-  kind: "dmsrateadj",
-  id: number,
+export enum InstanceMessageKind {
+  BackendReq = "backendreq",
+  MessageRes = "messageres",
+  Playtime = "playtime",
+  Rng = "rng",
+  GenIncrease = "genincrease",
+  GenBuyability = "genbuyability",
+  NotifRoute = "notifroute",
+  Settings = "settings",
+  Ping = "ping",
+  MsgIgnored = "msgignored",
+  Ack = "ack",
+}
 
-  /**
-   * How much of the debt was paid off in the period, relatively
-   */
-  paymentsRel: number,
-  lastDebiting: number,
-  currentRate: number,
-
-  /**
-   * How much playtime has passed until the adjustment was needed, or null if getting playtime is not unmanaged
-   */
-  playtime: number | null,
-};
-
-export type InstanceDMSRepaymentMsg = {
-  kind: "dmsrepayment",
-  id: number,
-  hddbts: number,
-  repaymentPcnt: number,
-  hds: number,
-};
+export enum ControllerMessageKind {
+  PassiveInc = "passiveinc",
+  ActiveInc = "activeinc",
+  PriceInc = "priceinc",
+  GenPrice = "genprice",
+  GenBuyabilityMod = "genbuyabilitymod",
+  GenBuyabilityRst = "genbuyabilityreset",
+  NotifSend = "notifsend",
+  Settings = "settings",
+  EnterMode = "entermode",
+  MessageRes = "messageres",
+  BackendRes = "backendres",
+  Ack = "ack",
+  MsgIgnored = "msgignored",
+}
 
 export type InstanceBackendReqMsg<B> = {
-  kind: "backendreq",
+  kind: InstanceMessageKind.BackendReq,
   id: number,
   req: B,
 };
 
 export type InstanceMessageResMsg<M, ReqKind> = {
-  kind: "messageres",
+  kind: InstanceMessageKind.MessageRes,
   id: number,
   to: {
     kind: ReqKind,
@@ -44,18 +49,18 @@ export type InstanceMessageResMsg<M, ReqKind> = {
 };
 
 export type InstancePlaytimeMsg = {
-  kind: "playtime",
+  kind: InstanceMessageKind.Playtime,
   id: number,
 };
 
 export type InstanceRngMsg = {
-  kind: "rng",
+  kind: InstanceMessageKind.Rng,
   id: number,
   bytes: number,
 };
 
 export type InstanceGenIncreaseMsg<G> = {
-  kind: "genincrease",
+  kind: InstanceMessageKind.GenIncrease,
   id: number,
   generator: G,
   oldPrice: number,
@@ -63,7 +68,7 @@ export type InstanceGenIncreaseMsg<G> = {
 };
 
 export type InstanceGenBuyabilityMsg<G> = {
-  kind: "genbuyability",
+  kind: InstanceMessageKind.GenBuyability,
   id: number,
   generator: G,
   hds: number,
@@ -72,7 +77,7 @@ export type InstanceGenBuyabilityMsg<G> = {
 };
 
 export type InstanceNotifRouteMsg = {
-  kind: "notifroute",
+  kind: InstanceMessageKind.NotifRoute,
   id: number,
   title?: string,
   body: string,
@@ -83,18 +88,18 @@ export type InstanceNotifRouteMsg = {
 };
 
 export type InstanceSettingsMsg<S> = {
-  kind: "settings",
+  kind: InstanceMessageKind.Settings,
   id: number,
   oldSettings: S,
 };
 
 export type InstancePingMsg = {
-  kind: "ping",
+  kind: InstanceMessageKind.Ping,
   id: number,
 };
 
 export type InstanceMsgIgnored<Reason, ReqKind> = {
-  kind: "msgignored",
+  kind: InstanceMessageKind.MsgIgnored,
   id: number,
   ignored: {
     kind: ReqKind,
@@ -104,7 +109,7 @@ export type InstanceMsgIgnored<Reason, ReqKind> = {
 };
 
 export type InstanceMsgAck<ReqKind> = {
-  kind: "ack",
+  kind: InstanceMessageKind.Ack,
   id: number,
   acknowledged: {
     kind: ReqKind,
@@ -117,7 +122,6 @@ export type InstanceMsgAck<ReqKind> = {
  * @typeParam Settings  The settings type (must extend a string, number, or an object)
  * @typeParam BackendReq - The backend request type (must extend an object)
  * @typeParam MessageRes - The message response type (must extend an object)
- * @typeParam ReqKind - The message request kind (must extend a string or a number)
  * @typeparam IgnoredReason - Reasons a message may be ignored (must extend a string or a number)
  */
 export type InstanceMessage<
@@ -125,12 +129,10 @@ export type InstanceMessage<
   Settings extends string | number | object,
   BackendReq extends object,
   MessageRes extends object,
-  ReqKind extends string | number,
   IgnoredReason extends string | number,
 > =
-  | InstanceDMSRateAdjMsg
   | InstanceBackendReqMsg<BackendReq>
-  | InstanceMessageResMsg<MessageRes, ReqKind>
+  | InstanceMessageResMsg<MessageRes, ControllerMessageKind>
   | InstancePlaytimeMsg
   | InstanceRngMsg
   | InstanceGenIncreaseMsg<Gen>
@@ -138,56 +140,38 @@ export type InstanceMessage<
   | InstanceNotifRouteMsg
   | InstanceSettingsMsg<Settings>
   | InstancePingMsg
-  | InstanceMsgAck<ReqKind>
-  | InstanceMsgIgnored<IgnoredReason, ReqKind>;
+  | InstanceMsgAck<ControllerMessageKind>
+  | InstanceMsgIgnored<IgnoredReason, ControllerMessageKind>;
 
 /***** Controller messages (for OVERRIDE rules or responses to INTERNAL rules) *****/
 
 export type ControllerPassiveIncMsg = {
-  kind: "passiveinc",
+  kind: ControllerMessageKind.PassiveInc,
   id: number,
   newRate: number | null, // null to read value
 };
 
 export type ControllerActiveIncMsg = {
-  kind: "activeinc",
+  kind: ControllerMessageKind.ActiveInc,
   id: number,
   newHds: number | null,
 };
 
-export type ControllerDMSRateAdjMsg = {
-  kind: "dmsrateadj",
-  id: number,
-  newRate: number | null,
-};
-
-export type ControllerDMSRepayMsg = {
-  kind: "dmsrepay",
-  id: number,
-  amount: number | null,
-};
-
-export type ControllerDMSDebitMsg = {
-  kind: "dmsdebit",
-  id: number,
-  amount: number | null,
-};
-
 export type ControllerPriceIncMsg = {
-  kind: "priceinc",
+  kind: ControllerMessageKind.PriceInc,
   id: number,
   newRate: number | null,
 };
 
 export type ControllerGenPriceMsg<G> = {
-  kind: "genprice",
+  kind: ControllerMessageKind.GenPrice,
   id: number,
   generator: G,
   newPrice: number | null,
 };
 
 export type ControllerGenBuyabilityMsg<G> = {
-  kind: "genbuyabilitymod",
+  kind: ControllerMessageKind.GenBuyabilityMod,
   id: number,
   generator: G,
   buyability: boolean,
@@ -195,13 +179,13 @@ export type ControllerGenBuyabilityMsg<G> = {
 };
 
 export type ControllerGenBuyabilityRstMsg<G> = {
-  kind: "genbuyabilityreset",
+  kind: ControllerMessageKind.GenBuyabilityRst,
   id: number,
   generator: G,
 };
 
 export type ControllerNotifSendMsg = {
-  kind: "notifsend",
+  kind: ControllerMessageKind.NotifSend,
   id: number,
   title?: string,
   body: string,
@@ -212,19 +196,19 @@ export type ControllerNotifSendMsg = {
 };
 
 export type ControllerSettingsMsg<S> = {
-  kind: "settings",
+  kind: ControllerMessageKind.Settings,
   id: number,
   newSettings: S | null,
 };
 
 export type ControllerEnterModeMsg<M> = {
-  kind: "entermode",
+  kind: ControllerMessageKind.EnterMode,
   id: number,
   mode: M | null,
 };
 
 export type ControllerMessageResMsg<M, ReqKind> = {
-  kind: "messageres",
+  kind: ControllerMessageKind.MessageRes,
   id: number,
   to: {
     kind: ReqKind,
@@ -235,7 +219,7 @@ export type ControllerMessageResMsg<M, ReqKind> = {
 };
 
 export type ControllerBackendResMsg<B, ReqKind> = {
-  kind: "backendres",
+  kind: ControllerMessageKind.BackendRes,
   id: number,
   to: {
     kind: ReqKind,
@@ -246,7 +230,7 @@ export type ControllerBackendResMsg<B, ReqKind> = {
 };
 
 export type ControllerMsgIgnored<Reason, ReqKind> = {
-  kind: "msgignored",
+  kind: ControllerMessageKind.MsgIgnored,
   id: number,
   ignored: {
     kind: ReqKind,
@@ -256,7 +240,7 @@ export type ControllerMsgIgnored<Reason, ReqKind> = {
 };
 
 export type ControllerMsgAck<ReqKind> = {
-  kind: "ack",
+  kind: ControllerMessageKind.Ack,
   id: number,
   acknowledged: {
     kind: ReqKind,
@@ -280,15 +264,11 @@ export type ControllerMessage<
   Mode extends string | number,
   BackendRes extends object,
   MessageRes extends object,
-  MsgReqKind extends string | number,
   BackendReqKind extends string | number,
   IgnoredReason extends string | number,
 > =
   | ControllerPassiveIncMsg
   | ControllerActiveIncMsg
-  | ControllerDMSRateAdjMsg
-  | ControllerDMSRepayMsg
-  | ControllerDMSDebitMsg
   | ControllerPriceIncMsg
   | ControllerGenPriceMsg<Gen>
   | ControllerGenBuyabilityMsg<Gen>
@@ -296,7 +276,7 @@ export type ControllerMessage<
   | ControllerNotifSendMsg
   | ControllerSettingsMsg<Settings>
   | ControllerEnterModeMsg<Mode>
-  | ControllerMessageResMsg<MessageRes, MsgReqKind>
+  | ControllerMessageResMsg<MessageRes, InstanceMessageKind>
   | ControllerBackendResMsg<BackendRes, BackendReqKind>
-  | ControllerMsgAck<MsgReqKind>
-  | ControllerMsgIgnored<IgnoredReason, MsgReqKind>;
+  | ControllerMsgAck<InstanceMessageKind>
+  | ControllerMsgIgnored<IgnoredReason, InstanceMessageKind>;
