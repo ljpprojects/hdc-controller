@@ -198,8 +198,9 @@ export class CtlTxMessenger<
     this.proxy = proxy;
   }
 
-  public sendToController(msg: InstMsg) {
+  public sendToController(msg: InstMsg): InstMsg {
     this.proxy.sendMsg(msg, this.ctlOrigin);
+    return msg;
   }
 }
 
@@ -258,8 +259,8 @@ export class CtlDuplexMessenger<
     this.tx = new CtlTxMessenger<InstMsg>(ctlOrigin, tx);
   }
 
-  public sendToController(msg: InstMsg) {
-    this.tx.sendToController(msg);
+  public sendToController(msg: InstMsg): InstMsg {
+    return this.tx.sendToController(msg);
   }
 
   /**

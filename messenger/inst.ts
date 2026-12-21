@@ -12,7 +12,6 @@ export class InstRxMessenger<
     string | number | object, // Settings type
     object, // Backend request type
     object, // Message response type
-    string | number, // Request kind type
     string | number // IgnoredReason
   >,
 > {
@@ -169,7 +168,6 @@ export class InstTxMessenger<
     string | number, // Mode
     object, // BackendRes
     object, // MessageRes
-    string | number, // MsgReqKind
     string | number, // BackendReqKind
     string | number // IgnoredReason
   >,
@@ -182,8 +180,9 @@ export class InstTxMessenger<
     this.proxy = proxy;
   }
 
-  public sendToInstance(msg: CtlMsg) {
+  public sendToInstance(msg: CtlMsg): CtlMsg {
     this.proxy.sendMsg(msg, this.instOrigin);
+    return msg;
   }
 }
 
@@ -197,7 +196,6 @@ export class CtlDuplexMessenger<
     string | number, // Mode
     object, // BackendRes
     object, // MessageRes
-    string | number, // MsgReqKind
     string | number, // BackendReqKind
     string | number // IgnoredReason
   >,
@@ -206,7 +204,6 @@ export class CtlDuplexMessenger<
     string | number | object, // Settings type
     object, // Backend request type
     object, // Message response type
-    string | number, // Request kind type
     string | number // IgnoredReason
   >
 > {
@@ -228,7 +225,7 @@ export class CtlDuplexMessenger<
   }
 
   public sendToInstance(msg: CtlMsg) {
-    this.tx.sendToInstance(msg);
+    return this.tx.sendToInstance(msg);
   }
 
   /**
