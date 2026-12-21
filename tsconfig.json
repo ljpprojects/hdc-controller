@@ -1,6 +1,6 @@
 {
   "compilerOptions": {
-    "target": "es2017",
+    "target": "es2018", // If your browser doesn't support an 8 year old JS spec fuck you
     "module": "es6",
     "moduleResolution": "bundler",
     "types": [],

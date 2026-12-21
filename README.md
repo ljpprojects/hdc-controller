@@ -11,3 +11,6 @@ is ludicrous
 
 Idk you can kinda just include it as a submodule it is really just a bunch of
 types and like one class
+
+Please note that the specified behaviour in this repo is the behaviour that for
+should be expected for ALL controllers, not just HDC2.

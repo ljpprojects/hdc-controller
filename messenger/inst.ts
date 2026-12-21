@@ -1,0 +1,262 @@
+import {ControllerMessage, InstanceMessage} from "../message";
+import {MessageFilter, MessageListener, MessageListenerFn} from "./index";
+import {MessagingProxy} from "./proxy";
+
+/**
+ * Messenger class for receiving messages from an instance. Does not send
+ * responses, add that functionality to your listeners.
+ */
+export class InstRxMessenger<
+  InstMsg extends InstanceMessage<
+    string | number, // Generator enum
+    string | number | object, // Settings type
+    object, // Backend request type
+    object, // Message response type
+    string | number, // Request kind type
+    string | number // IgnoredReason
+  >,
+> {
+  protected listeners
+    = new Map<InstMsg["kind"] | null, MessageListener<InstMsg["kind"], InstMsg>[]>();
+
+  protected lastListenerId: number = 0;
+
+  protected readonly proxy: MessagingProxy<InstMsg>;
+
+  constructor(ctlOrigin: string, proxy: MessagingProxy<InstMsg>) {
+    this.proxy = proxy;
+    this.proxy.attachRecvListener((e) => {
+      if (e.origin !== ctlOrigin) return;
+      this.processMessage(e.data);
+    });
+  }
+
+  protected runFilter(m: InstMsg, f: MessageFilter<InstMsg["kind"]>) {
+    if (f.kind != null && m.kind !== f.kind) return false;
+    if (f.id != null && m.id !== f.id) return false;
+    if (
+      (m.kind === "messageres")
+      && f.respondingTo != null
+    ) {
+      return m.to.id === f.respondingTo.id;
+    }
+
+    if (
+      (m.kind === "ack")
+      && f.acknowledging != null
+    ) {
+      return m.acknowledged.id === f.acknowledging.id;
+    }
+
+    if (
+      (m.kind === "msgignored")
+      && f.ignoring != null
+    ) {
+      return m.ignored.id === f.ignoring.id;
+    }
+
+    return true;
+  }
+
+  public processMessage(m: InstMsg) {
+    const candidates = [];
+    const ls1 = this.listeners.get(m.kind);
+    const ls2 = this.listeners.get(null); // Listeners for all msg kinds
+    if (ls1 != null) candidates.push(...ls1);
+    if (ls2 != null) candidates.push(...ls2);
+
+    let listenerDidRun = false;
+    for (const l of candidates) {
+      if (!this.runFilter(m, l.filter)) continue;
+
+      l.fn(m);
+      listenerDidRun = true;
+    }
+
+    return listenerDidRun;
+  }
+
+  /**
+   * Waits for a message matching the given filter for up to timeoutMs
+   * milliseconds. Does not add an indefinite listener.
+   *
+   * @param filter    A filter specifying which message should be captured
+   * @param timeoutMs The timeout in milliseconds, or null for no timeout
+   */
+  public waitForMessage<SubMsg extends InstMsg>(
+    filter: MessageFilter<SubMsg["kind"]>,
+    timeoutMs?: number,
+  ): Promise<SubMsg> {
+    return new Promise((res, rej) => {
+      let id: number;
+      id = this.attachMsgListener(filter, (m) => {
+        res(m);
+        this.detachMsgListener(filter.kind ?? null, id);
+      })
+
+      if (timeoutMs != null) setTimeout(
+        () => {
+          rej("Timed out");
+          this.detachMsgListener(filter.kind ?? null, id);
+        },
+        timeoutMs
+      );
+    });
+  }
+
+  /**
+   * An indefinite async generator which, on .next(), will wait for a message
+   * and then yield it. I call it indefinite because it will only end if you
+   * call .next(true)
+   *
+   * @param filter The filter specifying the messages to consume
+   */
+  async* consumeMessages<SubMsg extends InstMsg>(
+    filter: MessageFilter<SubMsg["kind"]>,
+  ): AsyncGenerator<SubMsg, void, boolean | undefined> {
+    while (true) {
+      const shouldExit = (yield await this.waitForMessage(filter)) ?? false;
+      if (shouldExit) break;
+    }
+
+    return;
+  }
+
+  public attachMsgListener<SubMsg extends InstMsg>(
+    filter: MessageFilter<SubMsg["kind"]>,
+    fn: MessageListenerFn<SubMsg>,
+  ): number {
+    const ls = this.listeners.get(filter.kind ?? null);
+    const l = {
+      filter,
+      fn,
+      id: this.lastListenerId++,
+    } as MessageListener<SubMsg["kind"], InstMsg>;
+
+    if (ls == null) {
+      this.listeners.set(filter.kind ?? null, [l]);
+    } else {
+      ls.push(l);
+    }
+
+    return l.id;
+  }
+
+  public detachMsgListener(
+    kind: InstMsg["kind"] | null,
+    id: number
+  ): boolean {
+    const ls = this.listeners.get(kind);
+    if (ls == null) return false;
+
+    const plen = ls.length;
+    this.listeners.set(kind, ls.filter(l => l.id !== id));
+
+    return this.listeners.get(kind)!.length !== plen;
+  }
+}
+
+/**
+ * Messenger class for sending messages to an instance.
+ */
+export class InstTxMessenger<
+  CtlMsg extends ControllerMessage<
+    string | number, // Gen
+    string | number | object, // Settings
+    string | number, // Mode
+    object, // BackendRes
+    object, // MessageRes
+    string | number, // MsgReqKind
+    string | number, // BackendReqKind
+    string | number // IgnoredReason
+  >,
+> {
+  public readonly ctlOrigin: string;
+  protected readonly proxy: MessagingProxy<CtlMsg>;
+
+  constructor(ctlOrigin: string, proxy: MessagingProxy<CtlMsg>) {
+    this.ctlOrigin = ctlOrigin;
+    this.proxy = proxy;
+  }
+
+  public sendToInstance(msg: CtlMsg) {
+    this.proxy.sendMsg(msg, this.ctlOrigin);
+  }
+}
+
+/**
+ * Messenger class that can send and receive messages from an instance.
+ */
+export class CtlDuplexMessenger<
+  CtlMsg extends ControllerMessage<
+    string | number, // Gen
+    string | number | object, // Settings
+    string | number, // Mode
+    object, // BackendRes
+    object, // MessageRes
+    string | number, // MsgReqKind
+    string | number, // BackendReqKind
+    string | number // IgnoredReason
+  >,
+  InstMsg extends InstanceMessage<
+    string | number, // Generator enum
+    string | number | object, // Settings type
+    object, // Backend request type
+    object, // Message response type
+    string | number, // Request kind type
+    string | number // IgnoredReason
+  >
+> {
+  protected readonly rx: InstRxMessenger<InstMsg>;
+  protected readonly tx: InstTxMessenger<CtlMsg>;
+
+  constructor(ctlOrigin: string, rx: MessagingProxy<InstMsg>, tx: MessagingProxy<CtlMsg>) {
+    this.rx = new InstRxMessenger<InstMsg>(ctlOrigin, rx);
+    this.tx = new InstTxMessenger<CtlMsg>(ctlOrigin, tx);
+  }
+
+  public sendToInstance(msg: CtlMsg) {
+    this.tx.sendToInstance(msg);
+  }
+
+  /**
+   * Waits for a message matching the given filter for up to timeoutMs
+   * milliseconds. Does not add an indefinite listener.
+   *
+   * @param filter    A filter specifying which message should be captured
+   * @param timeoutMs The timeout in milliseconds, or null for no timeout
+   */
+  public waitForMessage<SubMsg extends InstMsg>(
+    filter: MessageFilter<SubMsg["kind"]>,
+    timeoutMs?: number,
+  ): Promise<SubMsg> {
+    return this.rx.waitForMessage(filter, timeoutMs);
+  }
+
+  /**
+   * An indefinite async generator which, on .next(), will wait for a message
+   * and then yield it. I call it indefinite because it will only end if you
+   * call .next(true)
+   *
+   * @param filter The filter specifying the messages to consume
+   */
+  async* consumeMessages<SubMsg extends InstMsg>(
+    filter: MessageFilter<SubMsg["kind"]>,
+  ): AsyncGenerator<SubMsg, void, boolean | undefined> {
+    yield* this.rx.consumeMessages(filter);
+  }
+
+  public attachMsgListener<SubMsg extends InstMsg>(
+    filter: MessageFilter<SubMsg["kind"]>,
+    fn: MessageListenerFn<SubMsg>,
+  ): number {
+    return this.rx.attachMsgListener(filter, fn);
+  }
+
+  public detachMsgListener(
+    kind: InstMsg["kind"] | null,
+    id: number
+  ): boolean {
+    return this.rx.detachMsgListener(kind, id);
+  }
+}
