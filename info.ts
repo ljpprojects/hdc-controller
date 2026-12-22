@@ -15,18 +15,16 @@ export type ControllerRule = {
 
 // Helper class to aid in the creation of ControllerRules
 export class ControllerRules {
-  protected _rule: ControllerRule;
+  public freezeOnReq: boolean;
+  public management: ControllerRule["management"];
 
   constructor(r: ControllerRule) {
-    this._rule = r;
+    this.freezeOnReq = r.freezeOnReq ?? true;
+    this.management = r.management;
   }
 
-  get rule(): ControllerRule {
-    return this._rule;
-  }
-
-  public freezeOnReq(v: boolean = true): ControllerRules {
-    this._rule.freezeOnReq = v;
+  public freezeOnRequest(v: boolean = true): ControllerRules {
+    this.freezeOnReq = true;
     return this;
   }
 
@@ -49,7 +47,7 @@ export class ControllerRules {
     management: "UNMANAGED",
     freezeOnReq: false,
   });
-};
+}
 
 export type ControllerRulesObj<T extends ControllerRule | boolean> = {
   autoSaveEnabled: boolean,
