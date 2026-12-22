@@ -238,6 +238,7 @@ export type ControllerMessageResMsg<M> = {
     id: number,
   },
   res: M,
+  lastInstInfo: InstanceInfo | null,
   info?: ControllerInfo,
 };
 
@@ -249,6 +250,7 @@ export type ControllerBackendResMsg<B, ReqKind> = {
     id: number,
   },
   res: B,
+  lastInstInfo: InstanceInfo | null,
   info: ControllerInfo,
 };
 
@@ -260,6 +262,7 @@ export type ControllerMsgIgnored<Reason> = {
     id: number,
   },
   reason: Reason,
+  lastInstInfo: InstanceInfo | null,
   info?: ControllerInfo,
 };
 
@@ -270,6 +273,7 @@ export type ControllerMsgAck = {
     kind: InstanceMessageKind,
     id: number
   },
+  lastInstInfo: InstanceInfo | null,
   info?: ControllerInfo,
 };
 
