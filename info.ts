@@ -371,7 +371,7 @@ export type ControllerInfo = {
    * are not sent, then the last given rules are used, or the message ignored
    * if no rules have yet been sent.
    */
-  rules?: ControllerRulesObj<ControllerRule>
+  rules: ControllerRulesObj<ControllerRule>
 };
 
 /**
@@ -397,5 +397,5 @@ export type InstanceInfo = {
   /**
    * Rules that are supported by the instance.
    */
-  supportedRules?: ControllerRulesObj<boolean>,
+  supportedRules: ControllerRulesObj<boolean>,
 };
