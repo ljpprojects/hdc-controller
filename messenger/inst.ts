@@ -189,7 +189,7 @@ export class InstTxMessenger<
 /**
  * Messenger class that can send and receive messages from an instance.
  */
-export class CtlDuplexMessenger<
+export class InstDuplexMessenger<
   CtlMsg extends ControllerMessage<
     string | number, // Gen
     string | number | object, // Settings
