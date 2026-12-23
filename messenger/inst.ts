@@ -183,10 +183,52 @@ export class InstTxMessenger<
     this.proxy = proxy;
   }
 
-  public sendToInstance(msg: CtlMsg): CtlMsg {
-    this.proxy.sendMsg(msg, this.instOrigin);
-    return msg;
+  protected runFilter(m: CtlMsg, f: MessageFilter<CtlMsg["kind"]>) {
+    if (f.kind != null && m.kind !== f.kind) return false;
+    if (f.id != null && m.id !== f.id) return false;
+    if (
+      (m.kind === "messageres" || m.kind === "backendres")
+      && f.respondingTo != null
+    ) {
+      return m.to.id === f.respondingTo.id;
+    }
+
+    if (
+      (m.kind === "ack")
+      && f.acknowledging != null
+    ) {
+      return m.acknowledged.id === f.acknowledging.id;
+    }
+
+    if (
+      (m.kind === "msgignored")
+      && f.ignoring != null
+    ) {
+      return m.ignored.id === f.ignoring.id;
+    }
+
+    return true;
   }
+
+
+  public sendToInstance(m: CtlMsg): CtlMsg {
+    this.proxy.sendMsg(m, this.instOrigin);
+
+    const candidates = [];
+    const ls1 = this.afterListeners.get(m.kind);
+    const ls2 = this.afterListeners.get(null); // Listeners for all msg kinds
+    if (ls1 != null) candidates.push(...ls1);
+    if (ls2 != null) candidates.push(...ls2);
+
+    for (const l of candidates) {
+      if (!this.runFilter(m, l.filter)) continue;
+
+      l.fn(m);
+    }
+
+    return m;
+  }
+
   public attachMsgListener<SubMsg extends CtlMsg>(
     _event: "AFTER",
     filter: MessageFilter<SubMsg["kind"]>,

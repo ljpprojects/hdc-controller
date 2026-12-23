@@ -201,9 +201,49 @@ export class CtlTxMessenger<
     this.proxy = proxy;
   }
 
-  public sendToController(msg: InstMsg): InstMsg {
-    this.proxy.sendMsg(msg, this.ctlOrigin);
-    return msg;
+  protected runFilter(m: InstMsg, f: MessageFilter<InstMsg["kind"]>) {
+    if (f.kind != null && m.kind !== f.kind) return false;
+    if (f.id != null && m.id !== f.id) return false;
+    if (
+      (m.kind === "messageres")
+      && f.respondingTo != null
+    ) {
+      return m.to.id === f.respondingTo.id;
+    }
+
+    if (
+      (m.kind === "ack")
+      && f.acknowledging != null
+    ) {
+      return m.acknowledged.id === f.acknowledging.id;
+    }
+
+    if (
+      (m.kind === "msgignored")
+      && f.ignoring != null
+    ) {
+      return m.ignored.id === f.ignoring.id;
+    }
+
+    return true;
+  }
+
+  public sendToController(m: InstMsg): InstMsg {
+    this.proxy.sendMsg(m, this.ctlOrigin);
+
+    const candidates = [];
+    const ls1 = this.afterListeners.get(m.kind);
+    const ls2 = this.afterListeners.get(null); // Listeners for all msg kinds
+    if (ls1 != null) candidates.push(...ls1);
+    if (ls2 != null) candidates.push(...ls2);
+
+    for (const l of candidates) {
+      if (!this.runFilter(m, l.filter)) continue;
+
+      l.fn(m);
+    }
+
+    return m;
   }
 
   public attachMsgListener<SubMsg extends InstMsg>(
