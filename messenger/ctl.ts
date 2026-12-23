@@ -193,6 +193,9 @@ export class CtlTxMessenger<
   public ctlOrigin: string;
   protected readonly proxy: MessagingProxy<InstMsg>;
 
+  protected afterListeners = new Map<InstMsg["kind"] | null, MessageListener<InstMsg["kind"], InstMsg>[]>();
+  protected lastAfterId = 0;
+
   constructor(ctlOrigin: string, proxy: MessagingProxy<InstMsg>) {
     this.ctlOrigin = ctlOrigin;
     this.proxy = proxy;
@@ -201,6 +204,40 @@ export class CtlTxMessenger<
   public sendToController(msg: InstMsg): InstMsg {
     this.proxy.sendMsg(msg, this.ctlOrigin);
     return msg;
+  }
+
+  public attachMsgListener<SubMsg extends InstMsg>(
+    _event: "AFTER",
+    filter: MessageFilter<SubMsg["kind"]>,
+    fn: MessageListenerFn<SubMsg>,
+  ): number {
+    const ls = this.afterListeners.get(filter.kind ?? null);
+    const l = {
+      filter,
+      fn,
+      id: this.lastAfterId++,
+    } as MessageListener<SubMsg["kind"], InstMsg>;
+
+    if (ls == null) {
+      this.afterListeners.set(filter.kind ?? null, [l]);
+    } else {
+      ls.push(l);
+    }
+
+    return l.id;
+  }
+
+  public detachMsgListener(
+    kind: InstMsg["kind"] | null,
+    id: number
+  ): boolean {
+    const ls = this.afterListeners.get(kind);
+    if (ls == null) return false;
+
+    const plen = ls.length;
+    this.afterListeners.set(kind, ls.filter(l => l.id !== id));
+
+    return this.afterListeners.get(kind)!.length !== plen;
   }
 }
 
@@ -290,18 +327,32 @@ export class CtlDuplexMessenger<
     yield* this.rx.consumeMessages(filter);
   }
 
-  public attachMsgListener<SubMsg extends CtlMsg>(
+  public attachRxListener<SubMsg extends CtlMsg>(
     filter: MessageFilter<SubMsg["kind"]>,
     fn: MessageListenerFn<SubMsg>,
   ): number {
     return this.rx.attachMsgListener(filter, fn);
   }
 
-  public detachMsgListener(
+  public detachRxListener(
     kind: CtlMsg["kind"] | null,
     id: number
   ): boolean {
     return this.rx.detachMsgListener(kind, id);
+  }
+
+  public attachTxListener<SubMsg extends InstMsg>(
+    filter: MessageFilter<SubMsg["kind"]>,
+    fn: MessageListenerFn<SubMsg>,
+  ): number {
+    return this.tx.attachMsgListener("AFTER", filter, fn);
+  }
+
+  public detachTxListener(
+    kind: InstMsg["kind"] | null,
+    id: number
+  ): boolean {
+    return this.tx.detachMsgListener(kind, id);
   }
 
   get ctlOrigin() {
