@@ -48,7 +48,7 @@ export class CtlRxMessenger<
     this.proxy = proxy;
     this.ctlOrigin = ctlOrigin;
     this.proxy.attachRecvListener((e) => {
-      if (e.origin !== this.ctlOrigin) return;
+      if (this.ctlOrigin !== "*" && e.origin !== this.ctlOrigin) return;
       this.processMessage(e.data);
     });
   }

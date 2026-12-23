@@ -28,7 +28,7 @@ export class InstRxMessenger<
     this.proxy = proxy;
     this.instOrigin = instOrigin;
     this.proxy.attachRecvListener((e) => {
-      if (e.origin !== this.instOrigin) return;
+      if (this.instOrigin !== "*" && e.origin !== this.instOrigin) return;
       this.processMessage(e.data);
     });
   }
@@ -209,7 +209,6 @@ export class InstTxMessenger<
 
     return true;
   }
-
 
   public sendToInstance(m: CtlMsg): CtlMsg {
     this.proxy.sendMsg(m, this.instOrigin);
